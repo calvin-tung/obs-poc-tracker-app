@@ -635,8 +635,11 @@ const wdDiff = (a, b) => { if(!a || !b) return 0; let x = pd(a), y = pd(b), sg =
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const nice = s => { const d = pd(s); return d ? `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}` : ''; };
 const short = s => { const d = pd(s); return d ? `${d.getDate()} ${MON[d.getMonth()]}` : ''; };
-const todayStr = () => fd(new Date());
-const realToday = todayStr();
+// "Today" is always the user's own calendar date in their browser time zone (Intl), refreshed live.
+const USER_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e){ return ''; } })();
+const todayStr = () => { const d = new Date(); try { if(USER_TZ){ const p = new Intl.DateTimeFormat('en-CA', {timeZone: USER_TZ, year: 'numeric', month: '2-digit', day: '2-digit'}).format(d); if(/^\d{4}-\d{2}-\d{2}$/.test(p)) return p; } } catch(e){} return fd(d); };
+let realToday = todayStr();
+const calDiff = (a, b) => Math.round((pd(b) - pd(a)) / 864e5);   // calendar days from a to b
 
 // ---------- data load + merge ----------
 const FILE = GH ? GH.file : JSON.parse(document.getElementById('tracker-data').textContent);
@@ -691,8 +694,10 @@ $('#nameIn').addEventListener('keydown', e => { if(e.key === 'Enter') $('#nameOk
 
 // ---------- state ----------
 let view = 'today', sec = '', openId = null, collapsed = new Set(), panelSel = 'pDue', scrolledDay = null;
-let viewDay = realToday, weekendNote = false;
-if(!isWd(pd(viewDay))){ viewDay = fd(addWd(pd(viewDay), 1)); weekendNote = true; }
+let viewDay = realToday, weekendNote = false;   // weekends stay on the real date; nothing jumps ahead
+// roll over at midnight (or after the laptop wakes): if the user was on "today", follow the new day
+function tickToday(){ const t = todayStr(); if(t === realToday) return; const wasToday = viewDay === realToday; realToday = t; if(wasToday) viewDay = t; render(); }
+setInterval(tickToday, 60000); document.addEventListener('visibilitychange', () => { if(!document.hidden) tickToday(); });
 
 // ---------- filters ----------
 const sections = [...new Set(T().map(t => t.section))];
@@ -750,7 +755,7 @@ function pass(t, noRange){
 // ---------- day nav ----------
 $('#dPrev').onclick = () => { viewDay = fd(addWd(pd(viewDay), -1)); weekendNote = false; render(); };
 $('#dNext').onclick = () => { viewDay = fd(addWd(pd(viewDay), 1)); weekendNote = false; render(); };
-$('#dToday').onclick = () => { viewDay = realToday; weekendNote = false; if(!isWd(pd(viewDay))){ viewDay = fd(addWd(pd(viewDay), 1)); weekendNote = true; } render(); };
+$('#dToday').onclick = () => { tickToday(); viewDay = realToday; weekendNote = false; render(); };
 
 // ---------- views ----------
 document.querySelectorAll('nav button[data-v]').forEach(b => b.onclick = () => {
@@ -814,10 +819,13 @@ function renderToday(){
   over.sort((a, b) => tgt(a).localeCompare(tgt(b)));
   doneAll.sort((a, b) => (b.actual || tgt(b)).localeCompare(a.actual || tgt(a)) || (sections.indexOf(a.section) - sections.indexOf(b.section)));
   const doneOn = doneAll.filter(t => (t.actual || tgt(t)) === d).length;
-  const left = t => { const n = wdDiff(d, tgt(t)); return `<div class="${n <= 0 ? 'od' : ''}">${n < 0 ? -n + 'd overdue' : n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : 'Due in ' + n + ' days'}</div>`; };
-  $('#lDue').innerHTML = !dueOpen.length ? `<div class="empty">No started tasks are open ${R ? 'between ' + nice(R.from) + ' and ' + nice(R.to) : 'on ' + nice(d)}${(sec || $('#fOwner').value || $('#fStatus').value || $('#fText').value.trim()) ? ' for the other filters. <button class="clear" data-clear>Clear filters</button>' : '.'}</div>` : grouped(dueOpen, left);
+  // labels count calendar days from the selected day; "today/tomorrow" only when that day is really today
+  const isT = d === realToday;
+  const left = t => { const n = calDiff(d, tgt(t)); return `<div class="${n <= 0 ? 'od' : ''}">${n < 0 ? -n + 'd overdue' : n === 0 ? (isT ? 'Due today' : 'Due this day') : n === 1 ? (isT ? 'Due tomorrow' : 'Due next day') : 'Due in ' + n + ' days · ' + DOW[pd(tgt(t)).getDay()]}</div>`; };
+  const nwd = fd(addWd(pd(d), 1)), weekendEmpty = !R && !isWd(pd(d));
+  $('#lDue').innerHTML = !dueOpen.length && weekendEmpty ? `<div class="empty">${isT ? "It's the weekend" : nice(d) + ' is a weekend day'}. Nothing is in progress.<br><button class="clear" data-goday="${nwd}">See ${nice(nwd)} →</button></div>` : !dueOpen.length ? `<div class="empty">No started tasks are open ${R ? 'between ' + nice(R.from) + ' and ' + nice(R.to) : 'on ' + nice(d)}${(sec || $('#fOwner').value || $('#fStatus').value || $('#fText').value.trim()) ? ' for the other filters. <button class="clear" data-clear>Clear filters</button>' : '.'}</div>` : grouped(dueOpen, left);
   $('#cDue').textContent = !dueToday ? dueOpen.length : dueToday === dueOpen.length ? `${dueToday} due ${R ? 'today' : short(d)}` : `${dueOpen.length} · ${dueToday} due ${R ? 'today' : short(d)}`;
-  $('#lOver').innerHTML = grouped(bySec(over), t => { const od = tgt(t) < d ? wdDiff(tgt(t), d) : 0; return `<div class="od">${t.status === 'Blocked' ? 'Blocked' : ''}${t.status === 'Blocked' && od ? ' · ' : ''}${od ? od + 'd overdue' : ''}</div>`; });
+  $('#lOver').innerHTML = grouped(bySec(over), t => { const od = tgt(t) < d ? calDiff(tgt(t), d) : 0; return `<div class="od">${t.status === 'Blocked' ? 'Blocked' : ''}${t.status === 'Blocked' && od ? ' · ' : ''}${od ? od + 'd overdue' : ''}</div>`; });
   $('#cOver').textContent = over.length;
   doneAll.sort((a, b) => secI(a) - secI(b) || (b.actual || tgt(b)).localeCompare(a.actual || tgt(a)));   // by section, newest first
   $('#lDone').innerHTML = grouped(doneAll);
@@ -891,7 +899,8 @@ $('#bExpand').onclick = () => { collapsed.clear(); store.set(LS + '-col', '[]');
 $('#bCollapse').onclick = () => { T().forEach(t => collapsed.add(t.artId)); store.set(LS + '-col', JSON.stringify([...collapsed])); renderPlan(); };
 
 function render(){
-  $('#dLbl').textContent = nice(viewDay) + (viewDay === realToday ? ' (today)' : weekendNote ? ' (next working day)' : '');
+  $('#dLbl').textContent = nice(viewDay) + (viewDay === realToday ? (isWd(pd(viewDay)) ? ' (today)' : ' (today, weekend)') : '');
+  $('#dLbl').title = 'Dates follow your computer\'s time zone' + (USER_TZ ? ': ' + USER_TZ : '') + '. Today is ' + nice(realToday) + '.';
   $('#bClear').classList.toggle('hidden', !filtering());
   $('#bFilt').textContent = filtering() ? 'Filters (on)' : 'Filters';
   view === 'today' ? renderToday() : renderPlan();
@@ -921,6 +930,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('click', e => {
   if(e.target.closest('[data-clear]')){ $('#bClear').click(); return; }
+  const gd = e.target.closest('[data-goday]'); if(gd){ viewDay = gd.dataset.goday; render(); return; }
   const k = e.target.closest('.kpi[data-go]'); if(k){ selectPanel(k.dataset.go); if(window.innerWidth >= 760){ const el = document.getElementById(k.dataset.go); el && el.scrollIntoView({behavior:'smooth', block:'nearest'}); } return; }
   if(e.target.closest('select')) return;
   if(suppressClick || rdSuppress || e.target.closest('.rh')) return;
