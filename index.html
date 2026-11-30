@@ -96,8 +96,8 @@ select.pill{appearance:none;-webkit-appearance:none;cursor:pointer;text-align:ce
 .gh.sel{background:var(--red)}
 .gh.now{box-shadow:inset 0 -4px 0 #fff}
 .gh small{display:block;font-weight:normal;opacity:.8}
-.lc{position:sticky;left:0;background:#fff;z-index:4;border-bottom:1px solid var(--line);border-right:1px solid var(--line);display:grid;grid-template-columns:22px 110px 1fr 112px;align-items:center;gap:6px;padding:0 10px;height:34px;font-size:13px}
-.lc.art{background:#F4F6F8;font-weight:bold;height:38px;cursor:pointer;grid-template-columns:20px 16px 104px 1fr 24px 26px 112px}
+.lc{position:sticky;left:0;background:#fff;z-index:4;border-bottom:1px solid var(--line);border-right:1px solid var(--line);display:grid;grid-template-columns:22px 92px 1fr 104px;align-items:center;gap:6px;padding:5px 10px;min-height:40px;font-size:13px}
+.lc.art{background:#F4F6F8;font-weight:bold;min-height:44px;cursor:pointer;grid-template-columns:20px 16px 86px 1fr 24px 26px 104px}
 .addst{width:24px;height:24px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:bold;cursor:pointer;line-height:1;padding:0;opacity:.0}
 .lc.art:hover .addst,.addst:focus-visible{opacity:1}
 @media (hover:none){.addst{opacity:1}}
@@ -107,23 +107,25 @@ select.pill{appearance:none;-webkit-appearance:none;cursor:pointer;text-align:ce
 .lc.step .new{font-size:10px;font-weight:bold;color:var(--prog);background:var(--progBg);border-radius:4px;padding:0 5px;margin-left:4px}
 .lc.secrow{background:#fff;color:var(--red);font-weight:bold;font-size:14px;grid-template-columns:1fr;height:36px;border-bottom:2px solid var(--red)}
 .lc .id{font-size:11px;color:var(--mut);font-weight:normal}
-.lc .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* names wrap (up to 3 lines) instead of being cut; full text stays in the tooltip */
+.lc .nm{white-space:normal;overflow-wrap:anywhere;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
+.lc.step .nm .own{display:block;font-size:11px;margin-top:1px;white-space:normal}
 .lc.step .nm{padding-left:8px;color:var(--ink)}
 .lc.step{cursor:pointer}
 .caret{display:inline-block;transition:transform .15s;color:var(--mut)}
 .collapsed .caret{transform:rotate(-90deg)}
-.tl{position:relative;border-bottom:1px solid var(--line);height:34px}
-.tl.art{height:38px;background:#FBFCFD}
+.tl{position:relative;border-bottom:1px solid var(--line);min-height:40px}
+.tl.art{min-height:44px;background:#FBFCFD}
 .tl.secrow{height:36px;border-bottom:2px solid var(--red)}
 .dayline{position:absolute;top:0;bottom:0;border-left:1px solid #F0F2F5}
 .selcol{position:absolute;top:0;bottom:0;background:rgba(218,41,28,.06);border-left:2px solid var(--red)}
 .nowline{position:absolute;top:0;bottom:0;border-left:2px dashed var(--navy);opacity:.5}
-.gbar{position:absolute;top:8px;height:16px;border-radius:4px;cursor:pointer;transition:filter .1s;z-index:1}
+.gbar{position:absolute;top:calc(50% - 8px);height:16px;border-radius:4px;cursor:pointer;transition:filter .1s;z-index:1}
 .gbar:hover{filter:brightness(.93)}
-.tl.art .gbar{top:13px;height:12px;border-radius:6px;cursor:default}
+.tl.art .gbar{top:calc(50% - 6px);height:12px;border-radius:6px;cursor:default}
 .b-Done{background:#4CA35A}.b-In{background:var(--prog)}.b-Blocked{background:var(--red)}.b-Not{background:#AEB8C3}
 .gbar.over{outline:2px solid var(--red);outline-offset:1px}
-.ghost{position:absolute;top:27px;height:0;border-top:2px dashed #6B7785;pointer-events:none;z-index:2}
+.ghost{position:absolute;top:calc(50% + 11px);height:0;border-top:2px dashed #6B7785;pointer-events:none;z-index:2}
 .gbar.dg{cursor:grab;touch-action:none}
 .gbar.dragging{cursor:grabbing;filter:brightness(.9);box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:6;transition:none}
 .gbar .hl,.gbar .hr{position:absolute;top:-2px;bottom:-2px;width:10px;cursor:ew-resize}
@@ -190,8 +192,8 @@ body.ghm .fileonly,body.ghm [data-act=connect],body.ghm #bSave{display:none!impo
  .banner{margin:10px 14px 0}
  .kpis{grid-template-columns:repeat(4,1fr)}
  .kpis .kpi.prog{grid-column:1/-1}
- .lc{grid-template-columns:20px 1fr 104px}
- .lc.art{grid-template-columns:20px 16px 1fr 24px 26px 104px}
+ .lc{grid-template-columns:20px 1fr 96px}
+ .lc.art{grid-template-columns:20px 16px 1fr 24px 26px 96px}
  .lc .id.cid{display:none}
 }
 @media (max-width:760px){
@@ -227,14 +229,14 @@ body.ghm .fileonly,body.ghm [data-act=connect],body.ghm #bSave{display:none!impo
  .task .r{grid-column:2;text-align:left}
  select.pill{min-height:36px;padding:8px 10px}
  .plan{max-height:calc(100vh - 250px)}
- .lc{grid-template-columns:22px 1fr 96px;padding:0 6px;font-size:12px;height:44px}
- .lc.art{grid-template-columns:22px 14px 1fr 24px 26px 96px}
+ .lc{grid-template-columns:22px 1fr;padding:4px 6px;font-size:12px;min-height:46px}
+ .lc.art{grid-template-columns:22px 14px 1fr 26px}
+ /* phones: the bar colour shows status; change it in the step panel. Rename sits in the panel too. */
+ .lc.art .pill,.lc.art .renart,.lc.step select.pill{display:none}
  .rh{width:22px;height:34px}
- .lc.art{height:44px}
- .tl,.tl.art{height:44px}
- .gbar{top:13px}.tl.art .gbar{top:16px}.ghost{top:33px}
- .lc .nm{white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
- .lc .id.cid,.lc .own{display:none}
+ .lc.art{min-height:46px}
+ .tl,.tl.art{min-height:46px}
+ .lc .id.cid{display:none}
  .lc .pill{font-size:11px;padding:4px 6px}
  .drawer{width:100%}
  .seg{grid-template-columns:repeat(2,1fr)}
@@ -854,7 +856,7 @@ function renderPlan(){
   const days = []; for(let x = new Date(d0); x <= d1; x.setDate(x.getDate() + 1)) if(isWd(x)) days.push(fd(x));
   const narrow = window.innerWidth < 760; let CW = narrow ? 32 : 44;
   const idx = s => { let i = days.indexOf(s); if(i < 0){ i = days.findIndex(x => x > s); if(i < 0) i = days.length - 1; } return i; };
-  const mid = window.innerWidth < 900, LEFT = narrow ? Math.min(220, Math.round(window.innerWidth * 0.52)) : mid ? 300 : 470;
+  const mid = window.innerWidth < 900, LEFT = narrow ? Math.min(240, Math.round(window.innerWidth * 0.56)) : mid ? 340 : 470;
   if(RANGE){ const avail = ($('#plan').clientWidth || window.innerWidth) - LEFT - 2; CW = Math.max(CW, Math.min(360, Math.floor(avail / Math.max(1, days.length)))); }   // zoom in on short ranges
   const W = days.length * CW;
   let h = `<div class="grid" style="grid-template-columns:${LEFT}px ${W}px">`;
