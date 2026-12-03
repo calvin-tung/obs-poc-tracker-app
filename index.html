@@ -878,7 +878,7 @@ function renderPlan(){
     const late = every.some(t => t.status !== 'Done' && tgt(t) < viewDay);
     const col = collapsed.has(a.id);
     h += `<div class="lc art${col?' collapsed':''}" data-tog="${esc(a.id)}" data-art="${esc(a.id)}" data-sec="${esc(a.section)}"><button class="rh" data-mv="art" data-id="${esc(a.id)}" title="Drag up or down to reorder this deliverable (or focus and press ↑ ↓)" aria-label="Reorder ${esc(a.id)}">⠿</button><span class="caret">▾</span><span class="id cid">${esc(a.id)}</span><span class="nm" title="${esc(a.id + ' · ' + a.name)}">${esc(a.name)}</span><button class="renart" data-ren="${esc(a.id)}" title="Rename this deliverable" aria-label="Rename ${esc(a.id)}">✎</button><button class="addst" data-add="${esc(a.id)}" aria-haspopup="menu" title="Add a step or a deliverable" aria-label="Add near ${esc(a.id)}">+</button><span class="pill ${cls(roll)}">${roll === 'In progress' ? dn + '/' + n + ' done' : roll}</span></div>`;
-    h += `<div class="tl art">${back}${bar(s0, e0, bcls(roll), late ? 'over' : '', null, '', roll === 'Done' ? null : ['art', a.id])}</div>`;
+    h += `<div class="tl art">${back}</div>`;   // no summary bar on deliverable rows (confusing); steps carry the bars
     if(col) return;
     a.steps.forEach(t => {
       const moved = (t.target && t.target !== t.end) || (t.planStart && t.start !== t.planStart);
