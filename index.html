@@ -1729,6 +1729,7 @@ body.ghm-admin .menu [data-gh=admin]{display:block}
 </div>
 <div class="modal adm" id="adm"><div class="box">
   <div class="top"><h2 style="margin:0">Admin</h2><button class="btn" id="admClose">Close</button></div>
+  <div class="kv hidden" id="admRecNote" style="background:#FDE9E7;border-radius:8px;padding:10px 12px;margin-bottom:12px;color:#8A1F14"><b>The GitHub access key has expired or was revoked.</b> The tracker cannot load or save data until you paste a working key below. Your passwords and data are unchanged.</div>
   <div class="tabs" id="admTabs"><button data-t="log" class="on">Sign-ins</button><button data-t="pw">Passwords</button><button data-t="key">GitHub key</button></div>
   <section data-p="log">
     <div class="kv" id="admSum">Loading…</div>
@@ -1950,7 +1951,14 @@ async function tryPassword(pw){
 async function enter(res, event){
   ROLE = res.role; KEK = res.kek; SEC = res.sec; DK = ub64(SEC.dk); DKPREV = SEC.dkPrev ? ub64(SEC.dkPrev) : null;
   if(started){ setRem(PERSIST); location.reload(); return; }
-  const obj = await fetchData();
+  let obj;
+  try { obj = await fetchData(); }
+  catch(e){
+    if(e.name !== 'Auth') throw e;
+    // The password was right, but the stored GitHub key no longer works (expired or revoked).
+    if(ROLE === 'admin'){ setRem(PERSIST); recoverKey(); return; }
+    throw err('Auth', 'The password is right, but the tracker\'s GitHub access key has expired or was revoked, so the data cannot be loaded. Ask the tracker admin to sign in and replace the key.');
+  }
   await restoreBackup();
   try { localStorage.setItem(LSMAIN + '-who', NAME); } catch(e){}
   setRem(PERSIST);
@@ -1960,7 +1968,7 @@ async function enter(res, event){
   window.__startTracker(GH);
   logAccess(event);
   if(/^Signed in/.test(event) && window.__toast) setTimeout(() => window.__toast(`Signed in as ${NAME}${ROLE === 'admin' ? ' (admin)' : ''}`, false, 'success'), 320);
-  if(ROLE === 'admin') setTimeout(keyWarn, 1500);
+  setTimeout(keyWarn, 1500);
 }
 $g('#ghForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -2030,7 +2038,7 @@ $g('#admTabs').addEventListener('click', e => { const b = e.target.closest('butt
   document.querySelectorAll('#admTabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('#adm section').forEach(s => s.classList.toggle('hidden', s.dataset.p !== b.dataset.t));
   if(b.dataset.t === 'key') keyInfo(); if(b.dataset.t === 'pw') agentState(); });
-$g('#admClose').onclick = () => $g('#adm').classList.remove('on');
+$g('#admClose').onclick = () => { if(document.body.classList.contains('ghm-rec')){ location.reload(); return; } $g('#adm').classList.remove('on'); };
 $g('#adm').addEventListener('click', e => { if(e.target.id === 'adm') $g('#adm').classList.remove('on'); });
 async function openAdmin(){ if(ROLE !== 'admin') return; $g('#adm').classList.add('on'); await loadLog(); }
 async function loadLog(){
@@ -2129,7 +2137,7 @@ function keyInfo(){
 function keyWarn(){
   const d = expDate(); if(!d) return;
   const days = Math.round((d - Date.now()) / 864e5);
-  if(days <= 14){ const b = $g('#banner'); $g('#bannerTxt').textContent = `Admin: the GitHub key expires in ${days} day${days === 1 ? '' : 's'}. Create a new key and paste it under Admin → GitHub key, or the tracker stops saving.`; b.classList.add('show', 'warn'); $g('#bannerBtns').innerHTML = ''; }
+  if(days <= 14 && (ROLE === 'admin' || days <= 5)){ const b = $g('#banner'); $g('#bannerTxt').textContent = ROLE === 'admin' ? `Admin: the GitHub key expires in ${days} day${days === 1 ? '' : 's'}. Create a new key and paste it under Admin → GitHub key, or the tracker stops saving.` : `The tracker's GitHub key expires in ${days} day${days === 1 ? '' : 's'}. Remind the tracker admin to replace it.`; b.classList.add('show', 'warn'); $g('#bannerBtns').innerHTML = ''; }
 }
 $g('#admKeyGo').onclick = async () => {
   const k = $g('#admKey').value.trim(), x = $g('#admExp').value.trim();
@@ -2141,9 +2149,19 @@ $g('#admKeyGo').onclick = async () => {
     if(k){ const D = SEC.data, t = await readFile(D.owner, D.repo, D.path, null, k); if(t.status !== 200) throw err('Auth', 'The new key cannot read the data repo.'); }
     await saveConfig({token: k || undefined, tokenExp: x || (k ? '' : SEC.tokenExp)}); $g('#admKey').value = ''; keyInfo();
     msg('#admKeyMsg', k ? 'Key saved. Everyone uses it from their next sync.' : 'Expiry date saved.', true); if(k) logAccess('Replaced GitHub key');
+    if(k && document.body.classList.contains('ghm-rec')){ msg('#admKeyMsg', 'Key saved. Opening the tracker…', true); setTimeout(() => location.reload(), 1200); }
   } catch(e){ msg('#admKeyMsg', e.message); }
   $g('#admKeyGo').disabled = false;
 };
+// ---------- key recovery: admin signs in while the GitHub key is dead ----------
+function recoverKey(){
+  $g('#ghGate').classList.add('hidden'); document.body.classList.add('ghm-rec');
+  document.querySelectorAll('#admTabs button').forEach(b => b.classList.toggle('hidden', b.dataset.t !== 'key'));
+  document.querySelectorAll('#adm section').forEach(x => x.classList.toggle('hidden', x.dataset.p !== 'key'));
+  document.querySelectorAll('#admTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === 'key'));
+  $g('#admRecNote').classList.remove('hidden'); $g('#admClose').textContent = 'Back to sign-in';
+  keyInfo(); $g('#adm').classList.add('on'); setTimeout(() => $g('#admKey').focus(), 50);
+}
 window.__GH = GH;
 boot();
 })();
